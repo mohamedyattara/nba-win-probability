@@ -4,4 +4,6 @@ __pycache__/
 *.pkl
 *.joblib
 data/raw/
+data/manifest.json
+data/*.csv
 .env
