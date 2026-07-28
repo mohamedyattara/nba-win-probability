@@ -12,9 +12,9 @@ from pydantic import BaseModel
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from build_feature import parse_clock_to_seconds, seconds_remaining_in_game  # noqa: E402
-from live_inference import action_to_model_inputs, get_latest_action, get_todays_games  # noqa: E402
-from predict import WinProbabilityModel  # noqa: E402
+from build_feature import parse_clock_to_seconds, seconds_remaining_in_game  
+from live_inference import action_to_model_inputs, get_latest_action, get_todays_games 
+from predict import WinProbabilityModel  
 
 app = FastAPI(title="NBA Win Probability API")
 
@@ -25,8 +25,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Loaded once at startup and reused across every request -- reloading the
-# model per-request would add unnecessary latency to a real-time endpoint.
 model = WinProbabilityModel()
 
 
