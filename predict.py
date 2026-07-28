@@ -44,7 +44,7 @@ class WinProbabilityModel:
 
         probability = self.model.predict_proba(features)[0][1]
 
-        return probability
+        return float(probability)
 
 
 if __name__ == "__main__":

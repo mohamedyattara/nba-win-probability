@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Win Probability — Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0F0D;
+    --panel: #121815;
+    --panel-2: #171E1A;
+    --line: #232B27;
+    --home: #E2703A;
+    --away: #3E8FB0;
+    --live: #FF4136;
+    --text: #F2EFE9;
+    --text-muted: #8B9490;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .scoreboard {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .dot.live {
+    background: var(--live);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,65,54,0.4); }
+    50% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(255,65,54,0); }
+  }
+
+  .clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .controls input, .controls select {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 4px;
+  }
+
+  .controls input:focus, .controls select:focus {
+    outline: none;
+    border-color: var(--text-muted);
+  }
+
+  .controls input {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .controls button {
+    background: var(--home);
+    color: #0A0F0D;
+    border: none;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 13px;
+    padding: 9px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .controls button:hover { opacity: 0.85; }
+  .controls button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  .readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .team-block { text-align: center; flex: 1; }
+
+  .team-code {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .prob {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 52px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .prob.home-color { color: var(--home); }
+  .prob.away-color { color: var(--away); }
+
+  .vs {
+    font-family: 'Oswald', sans-serif;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 0 16px;
+  }
+
+  .tug-bar {
+    position: relative;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--away);
+    overflow: hidden;
+    margin-bottom: 6px;
+    border: 1px solid var(--line);
+  }
+
+  .tug-fill {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    background: var(--home);
+    width: 50%;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tug-marker {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 50%;
+    width: 2px;
+    background: var(--bg);
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    margin: 20px 0 28px;
+  }
+
+  .score-row .home-color { color: var(--home); }
+  .score-row .away-color { color: var(--away); }
+
+  .spark-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  #spark {
+    width: 100%;
+    height: 120px;
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .feed {
+    margin-top: 24px;
+    max-height: 180px;
+    overflow-y: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+
+  .feed-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+
+  .feed-row:first-child { color: var(--text); }
+
+  .empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-family: 'Oswald', sans-serif;
+    letter-spacing: 0.06em;
+    padding: 60px 0;
+    font-size: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot.live { animation: none; }
+    .tug-fill { transition: none; }
+  }
+
+  @media (max-width: 480px) {
+    .prob { font-size: 36px; }
+    .score-row { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scoreboard">
+  <div class="header">
+    <div class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Disconnected</span>
+    </div>
+    <span class="clock" id="clockText">— —</span>
+  </div>
+
+  <div class="controls">
+    <input id="gameIdInput" type="text" placeholder="Game ID (e.g. 22201230)" />
+    <select id="modeSelect">
+      <option value="replay">Replay</option>
+      <option value="live">Live</option>
+    </select>
+    <button id="connectBtn">Connect</button>
+  </div>
+
+  <div id="content">
+    <div class="empty">Enter a game ID and connect to start tracking win probability.</div>
+  </div>
+</div>
+
+<script>
+const state = { ws: null, history: [] };
+
+const el = {
+  dot: document.getElementById('statusDot'),
+  statusText: document.getElementById('statusText'),
+  clockText: document.getElementById('clockText'),
+  gameIdInput: document.getElementById('gameIdInput'),
+  modeSelect: document.getElementById('modeSelect'),
+  connectBtn: document.getElementById('connectBtn'),
+  content: document.getElementById('content'),
+};
+
+function renderShell() {
+  el.content.innerHTML = `
+    <div class="readout">
+      <div class="team-block">
+        <div class="team-code">Away</div>
+        <div class="prob away-color" id="awayProb">50%</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="team-block">
+        <div class="team-code">Home</div>
+        <div class="prob home-color" id="homeProb">50%</div>
+      </div>
+    </div>
+
+    <div class="tug-bar">
+      <div class="tug-fill" id="tugFill"></div>
+      <div class="tug-marker"></div>
+    </div>
+
+    <div class="score-row">
+      <span class="away-color"><span id="awayScore">0</span></span>
+      <span class="home-color"><span id="homeScore">0</span></span>
+    </div>
+
+    <div class="spark-label">Home win probability over time</div>
+    <canvas id="spark" width="672" height="120"></canvas>
+
+    <div class="feed" id="feed"></div>
+  `;
+}
+
+function setStatus(connected, live) {
+  el.dot.classList.toggle('live', connected && live);
+  el.statusText.textContent = connected ? (live ? 'Live' : 'Replaying') : 'Disconnected';
+}
+
+function updateReadout(data) {
+  const homePct = Math.round(data.home_win_probability * 100);
+  const awayPct = 100 - homePct;
+
+  document.getElementById('homeProb').textContent = homePct + '%';
+  document.getElementById('awayProb').textContent = awayPct + '%';
+  document.getElementById('homeScore').textContent = data.home_score;
+  document.getElementById('awayScore').textContent = data.away_score;
+  document.getElementById('tugFill').style.width = homePct + '%';
+  el.clockText.textContent = `Q${data.period} · ${formatClock(data.clock)}`;
+
+  const feed = document.getElementById('feed');
+  const row = document.createElement('div');
+  row.className = 'feed-row';
+  row.innerHTML = `<span>Q${data.period} ${formatClock(data.clock)} — ${data.away_score}-${data.home_score}</span><span>${homePct}%</span>`;
+  feed.prepend(row);
+  while (feed.children.length > 30) feed.removeChild(feed.lastChild);
+
+  state.history.push(data.home_win_probability);
+  if (state.history.length > 200) state.history.shift();
+  drawSpark();
+}
+
+function formatClock(iso) {
+  const match = /PT(\d+)M([\d.]+)S/.exec(iso || '');
+  if (!match) return iso || '--:--';
+  const mins = match[1].padStart(2, '0');
+  const secs = Math.floor(parseFloat(match[2])).toString().padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function drawSpark() {
+  const canvas = document.getElementById('spark');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#232B27';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+
+  if (state.history.length < 2) return;
+
+  const step = w / (state.history.length - 1);
+  ctx.strokeStyle = '#E2703A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  state.history.forEach((p, i) => {
+    const x = i * step;
+    const y = h - (p * h);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function connect() {
+  const gameId = el.gameIdInput.value.trim();
+  if (!gameId) return;
+  const mode = el.modeSelect.value;
+
+  if (state.ws) state.ws.close();
+  state.history = [];
+  renderShell();
+
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${window.location.host}/ws/${gameId}?mode=${mode}`);
+  state.ws = ws;
+
+  ws.onopen = () => setStatus(true, mode === 'live');
+  ws.onclose = () => setStatus(false, false);
+  ws.onerror = () => setStatus(false, false);
+
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    if (data.error) {
+      el.content.innerHTML = `<div class="empty">${data.error}</div>`;
+      return;
+    }
+    if (data.done) {
+      setStatus(false, false);
+      el.statusText.textContent = 'Replay finished';
+      return;
+    }
+    updateReadout(data);
+  };
+}
+
+el.connectBtn.addEventListener('click', connect);
+el.gameIdInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') connect(); });
+</script>
+
+</body>
+</html>
