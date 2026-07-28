@@ -128,4 +128,4 @@ def main(season="2022-23", num_games=25):
 
 
 if __name__ == "__main__":
-    main(season="2022-23", num_games=300)
+    main(season="2022-23", num_games=500)
