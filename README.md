@@ -2,7 +2,7 @@
 
 A full-stack machine learning system that predicts a team's live win probability during an NBA game, updating after every play. Built end-to-end: historical data collection → feature engineering → XGBoost model training → real-time inference → live dashboard.
 
-![Dashboard screenshot](docs/dashboard.gif)
+![Dashboard](dashboard.gif)
 ## What it does
 
 Feed it a game — live or historical — and it streams a running "home team win probability" to a browser dashboard in real time, along with score, clock, and a probability trend line, as the game unfolds play by play.
