@@ -1,8 +1,11 @@
 # NBA Real-Time Win Probability Engine
 
-A full-stack machine learning system that predicts a team's live win probability during an NBA game, updating after every play. Built end-to-end: historical data collection → feature engineering → XGBoost model training → real-time inference → live dashboard.
+A full-stack machine learning system that predicts a team's live win probability during an NBA game, updating after every play. Built end-to-end: historical data collection → feature engineering → XGBoost model training → real-time inference → live dashboard, containerized with Docker and deployed on Azure.
+
+**Live demo:** [APP-URL](https://nba-win-probability.livelypond-003a325a.northcentralus.azurecontainerapps.io) — select **Replay**, enter a game ID like `22201230`, and hit Connect. *(The app scales to zero when idle, so the first load may take a few seconds.)*
 
 ![Dashboard](dashboard.gif)
+
 ## What it does
 
 Feed it a game — live or historical — and it streams a running "home team win probability" to a browser dashboard in real time, along with score, clock, and a probability trend line, as the game unfolds play by play.
@@ -12,7 +15,7 @@ Feed it a game — live or historical — and it streams a running "home team wi
 ```
 collect_data.py  --> data/raw/*.csv       (historical play-by-play + game outcomes, via nba_api)
 build_feature.py --> data/features.csv    (score margin, time remaining, interaction features)
-train_model.py   --> models/*.json        (XGBoost classifier, game-level train/test split)
+model.py         --> models/*.json        (XGBoost classifier, game-level train/test split)
 predict.py                                (loads trained model, exposes predict())
 live_inference.py                         (polls live NBA games, or replays historical ones)
 api/main.py                               (FastAPI: REST + WebSocket serving)
@@ -23,7 +26,7 @@ Data flows one direction through this pipeline: each stage's output is the next 
 
 ## Tech stack
 
-Python, [nba_api](https://github.com/swar/nba_api), pandas, scikit-learn, XGBoost, FastAPI, uvicorn, vanilla JS (WebSocket client, no frontend framework)
+Python, [nba_api](https://github.com/swar/nba_api), pandas, scikit-learn, XGBoost, FastAPI, uvicorn, vanilla JS (WebSocket client, no frontend framework), Docker, Azure Container Registry, Azure Container Apps
 
 ## Model
 
@@ -50,20 +53,42 @@ python build_feature.py
 python sanity_check.py
 
 # 5. Train the model
-python train_model.py
+python model.py
 
 # 6. Run the dashboard
 uvicorn api.main:app --reload
 ```
 
-Then open `http://127.0.0.1:8000`, enter a game ID (any file in `data/raw/` works for replay mode), and hit Connect.
+Then open `http://127.0.0.1:8000`, enter a game ID (any file in `data/raw/` works for replay mode; both `22201230` and `0022201230` formats are accepted), and hit Connect.
 
 ## Live vs. replay mode
 
-The dashboard supports two modes: **live**, which polls `nba_api`'s live endpoints for an in-progress NBA game, and **replay**, which steps through a saved historical game at a fast interval. Replay mode exists so the system is demoable and testable year-round, independent of whether a real NBA game happens to be in progress.
+The dashboard supports two modes: **live**, which polls `nba_api`'s live endpoints for an in-progress NBA game, and **replay**, which steps through a saved historical game at a fast interval. Replay mode exists so the system is demoable and testable year-round, independent of whether a real NBA game happens to be in progress — and it reads from local data, so it works reliably in the cloud deployment.
+
+## Deployment
+
+The app runs as a single container: FastAPI serves the dashboard, the REST API, and the WebSocket stream from one origin.
+
+- **Docker:** the image contains only what inference needs — the API, the trained model, and the replay data (`data/raw/`). Training scripts, notebooks, and the virtual environment are excluded via `.dockerignore`.
+- **Azure Container Registry** stores versioned images (`v1`, `v2`, ...), so any release can be rolled back.
+- **Azure Container Apps** runs the container with HTTPS-only ingress (the dashboard automatically switches to secure WebSockets, `wss://`) and scales to zero when idle to keep costs near zero.
+
+```bash
+# Build and test locally
+docker build -t nba-win-probability .
+docker run -p 8000:8000 nba-win-probability   # then open http://localhost:8000
+
+# Push a new version
+docker tag nba-win-probability <registry>.azurecr.io/nba-win-probability:v2
+docker push <registry>.azurecr.io/nba-win-probability:v2
+# Then update the Container App to the new tag (creates a new revision)
+```
+
+> **Note:** `data/raw/` is not tracked in git (~36 MB). Run `collect_data.py` before building the image.
 
 ## Future improvements
 
 - Possession tracking and team-strength priors to address the mid-range calibration gap
 - Player-level features (injuries, foul trouble)
 - Expand training data beyond a single season
+- CI/CD with GitHub Actions (requires moving replay data to Azure Blob Storage)
