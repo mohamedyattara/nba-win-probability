@@ -92,6 +92,7 @@ def _play_to_payload(period, clock, home_score, away_score, prob):
 
 
 async def stream_replay(websocket: WebSocket, game_id: str, interval: float = 1.5):
+    game_id = game_id.zfill(10)
     path = PROJECT_ROOT / "data" / "raw" / f"{game_id}.csv"
     if not path.exists():
         await websocket.send_json({"error": f"No local data for game {game_id}"})
