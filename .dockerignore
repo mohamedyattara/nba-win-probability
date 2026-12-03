@@ -1,0 +1,7 @@
+venv/
+.git/
+notebooks/
+__pycache__/
+**/__pycache__/
+dashboard.gif
+data/features.csv
