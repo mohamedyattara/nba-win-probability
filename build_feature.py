@@ -78,17 +78,12 @@ def build_features(raw_dir=RAW_DIR, output_path=OUTPUT_PATH):
         seconds_remaining_in_game(p, s)
         for p, s in zip(df["period"], seconds_left_in_period)
     ]
-    # Overtime rows have no well-defined "seconds left in game" (open-ended);
-    # fill with 0 so the column stays numeric, and rely on is_overtime to let
-    # the model treat these rows differently rather than pretending regulation
-    # time-remaining logic still applies.
+    
     features["seconds_remaining"] = features["seconds_remaining"].fillna(0)
 
     features["period"] = df["period"]
 
-    # --- Interaction term ---
-    # Down-weights a large score margin early in the game, up-weights the
-    # same margin late. +1 avoids divide-by-zero at the final buzzer.
+    
     features["margin_time_interaction"] = features["score_margin"] / np.sqrt(
         features["seconds_remaining"] + 1
     )
